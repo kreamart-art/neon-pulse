@@ -1,12 +1,22 @@
-// Neon Pulse service worker: speelbaar zonder netwerk.
-// Stale-while-revalidate: meteen uit de cache, op de achtergrond verversen,
-// zodat een nieuwe versie bij de volgende keer openen klaarstaat.
-const CACHE = 'neon-pulse-v1';
+// Neon Pulse service worker: the game shell works without a network.
+// Stale-while-revalidate for the shell; the API and live rooms always go to the network.
+const CACHE = 'neon-pulse-1.0.0';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './js/main.js',
+  './js/game.js',
+  './js/sound.js',
+  './js/net.js',
+  './js/i18n.js',
+  './js/store.js',
+  './vendor/qrcode.js',
   './fonts/orbitron.woff2',
+  './fonts/owners-black.otf',
+  './artnomad.webp',
+  './sfx/tw-key.mp3',
+  './sfx/tw-bell.mp3',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png'
@@ -26,7 +36,9 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/') || url.pathname === '/ws') return;
 
   event.respondWith(
     caches.open(CACHE).then(async (cache) => {
@@ -34,7 +46,8 @@ self.addEventListener('fetch', (event) => {
       const cached = await cache.match(key, { ignoreSearch: req.mode === 'navigate' });
       const network = fetch(req)
         .then((res) => {
-          if (res && res.ok) cache.put(key, res.clone());
+          if (res && res.ok && req.mode !== 'navigate') cache.put(key, res.clone());
+          else if (res && res.ok) cache.put('./', res.clone());
           return res;
         })
         .catch(() => cached);

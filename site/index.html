@@ -4,13 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
     <title>Neon Pulse</title>
-    <meta name="description" content="Neon Pulse, een one-button arcade game. Tik om te pulseren, vlieg door de gouden kernen.">
+    <meta name="description" content="Neon Pulse, een arcade game van Artnomad. Speel solo voor het weekbord of daag vrienden uit voor 2 tegen 2.">
     <meta name="theme-color" content="#05050a">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Neon Pulse">
     <meta name="format-detection" content="telephone=no">
+    <meta property="og:title" content="Neon Pulse">
+    <meta property="og:description" content="Een arcade game van Artnomad. Solo of 2 tegen 2 met vrienden.">
+    <meta property="og:image" content="icons/icon-512.png">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -23,16 +26,30 @@
             font-display: swap;
             src: url(fonts/orbitron.woff2) format('woff2');
         }
+        @font-face {
+            font-family: 'OwnersBlack';
+            font-weight: 900;
+            font-display: swap;
+            src: url(fonts/owners-black.otf) format('opentype');
+        }
 
         :root {
             --cyan: #00f3ff;
-            --pink: #ff007f;
+            --cyan-2: #22d3ee;
+            --pink: #ff2bd6;
+            --rose: #ec4899;
             --gold: #ffd700;
             --bg: #05050a;
+            --ink: #ffffff;
+            --sub: #9ca3af;
+            --faint: #6b7280;
+            --panel: rgba(255, 255, 255, .05);
+            --line: rgba(255, 255, 255, .14);
             --sat: env(safe-area-inset-top, 0px);
             --sab: env(safe-area-inset-bottom, 0px);
             --sal: env(safe-area-inset-left, 0px);
             --sar: env(safe-area-inset-right, 0px);
+            --ui: system-ui, -apple-system, 'Segoe UI', sans-serif;
         }
 
         * {
@@ -45,263 +62,349 @@
             -webkit-tap-highlight-color: transparent;
             touch-action: manipulation;
         }
+        input { user-select: text; -webkit-user-select: text; }
+        button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 
         html, body {
             width: 100%;
             height: 100%;
             background: var(--bg);
-            color: #fff;
-            font-family: 'Orbitron', system-ui, sans-serif;
+            color: var(--ink);
+            font-family: 'Orbitron', var(--ui);
             overflow: hidden;
             overscroll-behavior: none;
         }
 
-        canvas {
-            position: fixed;
-            inset: 0;
-            display: block;
-            width: 100%;
-            height: 100%;
-            touch-action: none;
-        }
-
+        canvas { position: fixed; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
         #safeProbe {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 0;
-            height: 0;
-            visibility: hidden;
-            pointer-events: none;
-            padding-top: var(--sat);
-            padding-bottom: var(--sab);
+            position: fixed; top: 0; left: 0; width: 0; height: 0;
+            visibility: hidden; pointer-events: none;
+            padding-top: var(--sat); padding-bottom: var(--sab);
         }
-
         .hidden { display: none !important; }
 
         .glow-cyan { text-shadow: 0 0 10px rgba(0,243,255,.8), 0 0 20px rgba(0,243,255,.5), 0 0 30px rgba(0,243,255,.3); }
         .glow-pink { text-shadow: 0 0 10px rgba(255,0,127,.8), 0 0 20px rgba(255,0,127,.5), 0 0 30px rgba(255,0,127,.3); }
+        .c-cyan { color: var(--cyan-2); }
+        .c-gold { color: #facc15; }
+        .muted { color: var(--sub); font-family: var(--ui); font-size: 14px; line-height: 1.5; }
+        .small { font-size: 12.5px; }
 
-        /* ---------- HUD ---------- */
+        /* ---------------- HUD ---------------- */
         #hud {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            z-index: 10;
-            display: grid;
-            grid-template-columns: 1fr auto 1fr;
-            align-items: start;
-            padding: calc(var(--sat) + 12px) calc(var(--sar) + 16px) 0 calc(var(--sal) + 16px);
+            position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+            display: grid; grid-template-columns: 1fr auto 1fr; align-items: start;
+            padding: calc(var(--sat) + 12px) calc(var(--sar) + 14px) 0 calc(var(--sal) + 14px);
             pointer-events: none;
         }
-
-        .hud-left { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-        .hud-label { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: #9ca3af; }
-        #highScoreDisplay { font-size: 20px; font-weight: 700; color: var(--pink); }
-
+        .hud-left { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+        .hud-label { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--sub); }
+        #highScoreDisplay { font-size: 20px; font-weight: 700; color: #ff007f; }
         #comboBadge {
-            margin-top: 6px;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 4px 10px;
-            border-radius: 999px;
-            background: rgba(234,179,8,.18);
-            border: 1px solid #facc15;
-            color: #fde047;
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: .08em;
+            margin-top: 6px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+            border-radius: 999px; background: rgba(234,179,8,.18); border: 1px solid #facc15;
+            color: #fde047; font-size: 11px; font-weight: 700; letter-spacing: .08em;
         }
         #comboBadge svg { width: 13px; height: 13px; }
-
-        #scoreDisplay {
-            font-size: 56px;
-            font-weight: 900;
-            line-height: 1;
-            color: #22d3ee;
-            text-align: center;
-            min-width: 1ch;
+        #scoreDisplay { font-size: 56px; font-weight: 900; line-height: 1; color: var(--cyan-2); text-align: center; min-width: 1ch; }
+        .hud-right { display: flex; justify-content: flex-end; gap: 8px; }
+        #teamInfo { display: flex; flex-direction: column; gap: 6px; }
+        .team-pill {
+            display: inline-flex; align-items: baseline; gap: 8px; padding: 4px 10px; border-radius: 10px;
+            font-size: 10px; letter-spacing: .14em; text-transform: uppercase; background: rgba(0,0,0,.35);
+            border: 1px solid currentColor;
         }
-
-        .hud-right { display: flex; justify-content: flex-end; }
+        .team-pill b { font-size: 16px; letter-spacing: .02em; }
+        .team-pill.a { color: var(--cyan); }
+        .team-pill.b { color: var(--pink); }
+        .team-pill.mine { box-shadow: 0 0 12px currentColor; }
 
         .icon-btn {
-            pointer-events: auto;
-            width: 46px;
-            height: 46px;
-            display: grid;
-            place-items: center;
-            border-radius: 14px;
-            background: rgba(255,255,255,.08);
-            border: 1px solid rgba(255,255,255,.2);
-            -webkit-backdrop-filter: blur(6px);
-            backdrop-filter: blur(6px);
-            color: #fff;
-            cursor: pointer;
+            pointer-events: auto; width: 44px; height: 44px; display: grid; place-items: center;
+            border-radius: 14px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2);
+            -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #fff;
         }
         .icon-btn:active { background: rgba(255,255,255,.18); }
-        .icon-btn svg { width: 22px; height: 22px; }
-        #soundOnIcon { color: #22d3ee; }
-        #soundOffIcon { color: #9ca3af; }
+        .icon-btn svg { width: 21px; height: 21px; }
+        .icon-btn.small { width: 38px; height: 38px; border-radius: 12px; }
+        .icon-btn.small svg { width: 18px; height: 18px; }
+        #soundOnIcon { color: var(--cyan-2); }
+        #soundOffIcon { color: var(--sub); }
 
         @keyframes scorePop { 0% { transform: scale(1.4); } 100% { transform: scale(1); } }
         .score-pop { animation: scorePop .2s cubic-bezier(.175,.885,.32,1.275); }
 
-        /* ---------- Overlays ---------- */
+        /* ---------------- Screens ---------------- */
         .overlay {
-            position: fixed;
-            inset: 0;
-            z-index: 20;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            padding: calc(var(--sat) + 24px) calc(var(--sar) + 24px) calc(var(--sab) + 24px) calc(var(--sal) + 24px);
+            position: fixed; inset: 0; z-index: 20;
+            display: flex; flex-direction: column;
+            overflow-y: auto; overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-y;
+            padding: calc(var(--sat) + 20px) calc(var(--sar) + 20px) calc(var(--sab) + 20px) calc(var(--sal) + 20px);
             background: rgba(0,0,0,.6);
-            -webkit-backdrop-filter: blur(4px);
-            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
         }
-        #gameOverScreen { background: rgba(0,0,0,.72); }
-        #pauseScreen { background: rgba(0,0,0,.65); }
+        .overlay.with-hud { padding-top: calc(var(--sat) + 74px); }
+        .inner { margin: auto; width: 100%; max-width: 440px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+        #gameOverScreen { background: rgba(0,0,0,.72); cursor: pointer; }
+        #pauseScreen { background: rgba(0,0,0,.65); cursor: pointer; }
+        #resultScreen, #lobby { background: rgba(3,3,10,.78); }
 
         @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-        .float { animation: float 3s ease-in-out infinite; margin-bottom: 26px; }
+        .float { animation: float 3s ease-in-out infinite; margin-bottom: 18px; }
 
         .chip {
-            display: inline-block;
-            padding: 4px 12px;
-            border-radius: 999px;
-            background: rgba(6,182,212,.18);
-            border: 1px solid rgba(34,211,238,.5);
-            color: #67e8f9;
-            font-size: 11px;
-            letter-spacing: .2em;
-            text-transform: uppercase;
+            display: inline-block; padding: 4px 12px; border-radius: 999px;
+            background: rgba(6,182,212,.18); border: 1px solid rgba(34,211,238,.5); color: #67e8f9;
+            font-size: 11px; letter-spacing: .2em; text-transform: uppercase;
         }
-
         .title {
-            margin-top: 12px;
-            font-size: clamp(44px, 13vw, 76px);
-            font-weight: 900;
-            letter-spacing: .06em;
-            line-height: 1.05;
+            margin-top: 10px; font-size: clamp(42px, 12.5vw, 74px); font-weight: 900; letter-spacing: .06em; line-height: 1.05;
             background: linear-gradient(90deg, #22d3ee, #fff, #ec4899);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
+            -webkit-background-clip: text; background-clip: text; color: transparent;
             filter: drop-shadow(0 0 12px rgba(0,243,255,.45));
         }
-
-        .lead {
-            max-width: 26rem;
-            color: #d1d5db;
-            font-family: system-ui, -apple-system, sans-serif;
-            font-size: 15px;
-            line-height: 1.6;
-            margin-bottom: 30px;
-        }
+        .title.small { font-size: 34px; margin: 0 0 18px; }
+        .lead { max-width: 25rem; color: #d1d5db; font-family: var(--ui); font-size: 14.5px; line-height: 1.55; margin-bottom: 22px; }
         .lead b { font-family: 'Orbitron', sans-serif; font-weight: 700; }
-        .c-cyan { color: #22d3ee; }
-        .c-gold { color: #facc15; }
 
         .arcade-btn {
-            padding: 16px 40px;
-            border-radius: 18px;
-            font-family: inherit;
-            font-size: 22px;
-            font-weight: 900;
-            letter-spacing: .14em;
-            text-transform: uppercase;
-            color: #fff;
-            cursor: pointer;
+            padding: 15px 38px; border-radius: 18px; font-size: 20px; font-weight: 900; letter-spacing: .14em;
+            text-transform: uppercase; color: #fff;
             background: linear-gradient(135deg, #00f3ff 0%, #0066ff 100%);
             border: 2px solid #fff;
             box-shadow: 0 0 15px rgba(0,243,255,.6), inset 0 0 10px rgba(255,255,255,.4);
-            transition: transform .1s ease, box-shadow .1s ease;
+            transition: transform .1s ease, box-shadow .1s ease, opacity .15s;
         }
         .arcade-btn:active { transform: scale(.95); }
+        .arcade-btn:disabled { opacity: .4; filter: grayscale(.6); transform: none; }
+        .arcade-btn.small { padding: 11px 22px; font-size: 15px; border-radius: 14px; }
+        .arcade-btn.pink { background: linear-gradient(135deg, #ff2bd6 0%, #8b1cff 100%); box-shadow: 0 0 15px rgba(255,43,214,.55), inset 0 0 10px rgba(255,255,255,.35); }
         @media (hover: hover) {
-            .arcade-btn:hover { transform: scale(1.05); box-shadow: 0 0 25px rgba(0,243,255,.9), inset 0 0 15px rgba(255,255,255,.6); }
+            .arcade-btn:not(:disabled):hover { transform: scale(1.04); box-shadow: 0 0 25px rgba(0,243,255,.9), inset 0 0 15px rgba(255,255,255,.6); }
         }
+
+        .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 340px; margin-top: 14px; }
+        .ghost-btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 12px 10px; border-radius: 14px; font-size: 12.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+            color: var(--cyan-2); background: rgba(0,243,255,.06); border: 1.5px solid rgba(0,243,255,.55);
+            box-shadow: 0 0 10px rgba(0,243,255,.18);
+        }
+        .ghost-btn.pink { color: var(--pink); background: rgba(255,43,214,.06); border-color: rgba(255,43,214,.6); box-shadow: 0 0 10px rgba(255,43,214,.2); }
+        .ghost-btn:active { transform: scale(.96); }
+        .ghost-btn svg { width: 16px; height: 16px; }
+        .ghost-btn.small { padding: 9px 12px; font-size: 11px; }
+        .text-btn { margin-top: 12px; padding: 10px 16px; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--sub); }
+        .text-btn:active { color: #fff; }
 
         .install-tip {
-            margin-top: 28px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            max-width: 22rem;
-            padding: 10px 14px;
-            border-radius: 14px;
-            background: rgba(255,255,255,.06);
-            border: 1px solid rgba(255,255,255,.14);
-            color: #9ca3af;
-            font-family: system-ui, -apple-system, sans-serif;
-            font-size: 13px;
-            line-height: 1.4;
-            text-align: left;
+            margin-top: 18px; display: flex; align-items: center; gap: 8px; max-width: 22rem;
+            padding: 10px 14px; border-radius: 14px; background: rgba(255,255,255,.06); border: 1px solid var(--line);
+            color: var(--sub); font-family: var(--ui); font-size: 13px; line-height: 1.4; text-align: left;
         }
-        .install-tip svg { flex: none; width: 20px; height: 20px; color: #22d3ee; }
+        .install-tip svg { flex: none; width: 20px; height: 20px; color: var(--cyan-2); }
         .install-tip b { color: #e5e7eb; font-weight: 600; }
+        .sub-hint { margin-top: 12px; color: var(--faint); font-family: var(--ui); font-size: 13px; }
+        .err { min-height: 18px; margin-top: 8px; color: #fb7185; font-family: var(--ui); font-size: 13px; }
 
-        .crash {
-            font-size: clamp(40px, 12vw, 64px);
-            font-weight: 900;
-            letter-spacing: .06em;
-            color: #ec4899;
-            margin-bottom: 10px;
+        /* ---------------- Weekly board ---------------- */
+        .board {
+            width: 100%; max-width: 340px; margin-top: 20px; padding: 14px 16px 12px; border-radius: 18px;
+            background: var(--panel); border: 1px solid var(--line); text-align: left;
         }
+        .board-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+        .board-title { font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: #fde047; }
+        .board-reset { font-family: var(--ui); font-size: 11.5px; color: var(--faint); white-space: nowrap; }
+        .board-list { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+        .board-list li { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 6px; padding: 4px 6px; border-radius: 8px; font-size: 13px; }
+        .board-list .rk { color: var(--faint); font-size: 11px; }
+        .board-list .nm { font-family: var(--ui); font-weight: 600; color: #e5e7eb; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .board-list .sc { font-weight: 700; color: var(--cyan-2); }
+        .board-list li:first-child .rk { color: #fde047; }
+        .board-list li.me { background: rgba(0,243,255,.1); box-shadow: inset 0 0 0 1px rgba(0,243,255,.35); }
+        .board-list .tag { margin-left: 6px; font-family: 'Orbitron', sans-serif; font-size: 9px; letter-spacing: .14em; color: var(--cyan-2); text-transform: uppercase; }
+        .board-foot { margin-top: 8px; font-family: var(--ui); font-size: 12px; color: var(--sub); }
+        .board-msg { font-family: var(--ui); font-size: 13px; color: var(--sub); padding: 6px 0; }
 
-        #newRecordBadge {
-            padding: 4px 16px;
-            border-radius: 999px;
-            background: rgba(234,179,8,.18);
-            border: 1px solid #facc15;
-            color: #fde047;
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: .18em;
-            text-transform: uppercase;
-            margin-bottom: 20px;
+        /* ---------------- Game over ---------------- */
+        .crash { font-size: clamp(40px, 12vw, 64px); font-weight: 900; letter-spacing: .06em; color: var(--rose); margin-bottom: 10px; }
+        .record {
+            padding: 4px 16px; border-radius: 999px; background: rgba(234,179,8,.18); border: 1px solid #facc15;
+            color: #fde047; font-size: 12px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; margin-bottom: 14px;
         }
-
         .score-card {
-            width: 100%;
-            max-width: 300px;
-            margin: 6px 0 30px;
-            padding: 22px 24px;
-            border-radius: 18px;
-            background: rgba(255,255,255,.05);
-            border: 1px solid rgba(255,255,255,.15);
-            box-shadow: 0 20px 50px rgba(0,0,0,.5);
+            width: 100%; max-width: 300px; margin: 6px 0 14px; padding: 18px 22px; border-radius: 18px;
+            background: var(--panel); border: 1px solid rgba(255,255,255,.15); box-shadow: 0 20px 50px rgba(0,0,0,.5);
         }
         .score-row { display: flex; justify-content: space-between; align-items: center; }
-        .score-row + .score-row { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.1); }
-        .score-row span:first-child { color: #9ca3af; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
-        #finalScore { font-size: 30px; font-weight: 900; color: #22d3ee; }
-        #finalBestScore { font-size: 22px; font-weight: 700; color: #ec4899; }
+        .score-row + .score-row { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.1); }
+        .score-row span:first-child { color: var(--sub); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
+        #finalScore { font-size: 30px; font-weight: 900; color: var(--cyan-2); }
+        #finalBestScore { font-size: 22px; font-weight: 700; color: var(--rose); }
+        .week-result { min-height: 22px; margin-bottom: 16px; font-family: var(--ui); font-size: 14px; color: #e5e7eb; }
+        .week-result b { color: #fde047; font-family: 'Orbitron', sans-serif; }
+        .week-result .ghost-btn { margin-top: 2px; }
+        .pause-title { font-size: 44px; font-weight: 900; letter-spacing: .12em; color: var(--cyan-2); margin-bottom: 12px; }
 
-        .sub-hint {
-            margin-top: 16px;
-            color: #6b7280;
-            font-family: system-ui, -apple-system, sans-serif;
-            font-size: 13px;
+        /* ---------------- Intro ---------------- */
+        .intro { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: var(--bg); cursor: pointer; padding: 8vw; }
+        .intro-group { display: flex; flex-direction: column; align-items: center; }
+        .intro-mark-box { height: 0; margin-bottom: 0; }
+        .intro.started .intro-mark-box { height: clamp(78px, 22vw, 112px); margin-bottom: 26px; }
+        #introMark {
+            display: block; width: clamp(78px, 22vw, 112px); height: clamp(78px, 22vw, 112px);
+            opacity: 0; transform: scale(.8);
+            transition: opacity 200ms ease-out, transform 260ms cubic-bezier(.2,1.5,.4,1);
+        }
+        #introMark.in { opacity: .96; transform: scale(1); }
+        .intro-line {
+            position: relative; display: inline-block; font-family: 'OwnersBlack', Georgia, serif; font-weight: 900;
+            font-size: clamp(17px, 5.2vw, 29px); line-height: 1; letter-spacing: .4px; color: #fff; white-space: nowrap;
+            text-shadow: 0 2px 14px rgba(0,0,0,.5);
+        }
+        .intro-line .ghost { visibility: hidden; }
+        .intro-line .typed { position: absolute; left: 0; top: 0; white-space: nowrap; }
+        .caret { display: inline-block; margin-left: 1px; color: var(--cyan); font-weight: 400; transform: translateY(-1px); }
+        @keyframes caretBlink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+        .caret.blink { animation: caretBlink 1s steps(1) infinite; }
+        .intro-hint {
+            margin-top: 18px; font-family: var(--ui); font-size: 11px; letter-spacing: .25em; text-transform: uppercase;
+            color: rgba(0,243,255,.6); animation: hintPulse 1.6s ease-in-out infinite;
+        }
+        .intro.started .intro-hint { visibility: hidden; animation: none; }
+        @keyframes hintPulse { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
+
+        /* ---------------- Language ---------------- */
+        .h2 { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+        .lang-card { width: 100%; max-width: 340px; margin-top: 22px; display: flex; flex-direction: column; gap: 12px; }
+        .lang-btn {
+            display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 15px 18px; border-radius: 16px;
+            background: rgba(0,0,0,.3); border: 1.5px solid var(--line);
+        }
+        .lang-btn:active, .lang-btn.on { border-color: var(--cyan); box-shadow: 0 0 14px rgba(0,243,255,.3); }
+        .lang-name { font-size: 19px; font-weight: 700; color: var(--cyan-2); }
+        .lang-sub { font-family: var(--ui); font-size: 13px; color: var(--sub); }
+
+        /* ---------------- Lobby ---------------- */
+        .topbar { width: 100%; display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+        .topbar-title { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--sub); display: flex; align-items: center; gap: 8px; }
+        .conn { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+        .conn.off { background: #f59e0b; box-shadow: 0 0 8px #f59e0b; }
+        .code-card { width: 100%; padding: 16px; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); }
+        .code {
+            display: block; width: 100%; font-size: clamp(48px, 16vw, 68px); font-weight: 900; letter-spacing: .22em;
+            padding-left: .22em; color: #fff; text-shadow: 0 0 14px rgba(0,243,255,.8), 0 0 30px rgba(0,243,255,.4);
+        }
+        .code-actions { display: flex; gap: 14px; align-items: center; margin-top: 12px; text-align: left; }
+        .qr { flex: none; width: 112px; height: 112px; padding: 7px; border-radius: 12px; background: #fff; }
+        .qr svg { display: block; width: 100%; height: 100%; }
+        .code-side { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+        .standing { margin: 14px 0 0; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: #fde047; }
+        .teams { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 18px; }
+        .team { padding: 12px 10px; border-radius: 18px; background: rgba(0,0,0,.35); border: 1.5px solid; text-align: left; }
+        .team.a { border-color: rgba(0,243,255,.5); box-shadow: inset 0 0 18px rgba(0,243,255,.08); }
+        .team.b { border-color: rgba(255,43,214,.5); box-shadow: inset 0 0 18px rgba(255,43,214,.08); }
+        .team-head { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; margin: 0 2px 8px; }
+        .team.a .team-head { color: var(--cyan); }
+        .team.b .team-head { color: var(--pink); }
+        .slots { display: flex; flex-direction: column; gap: 6px; }
+        .slot {
+            display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 9px; border-radius: 11px;
+            background: rgba(255,255,255,.06); font-family: var(--ui); font-size: 14px; font-weight: 600; width: 100%; text-align: left;
+        }
+        .slot .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .slot .dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
+        .slot.away .dot { background: #f59e0b; }
+        .slot.away .nm { opacity: .55; }
+        .slot svg { flex: none; width: 14px; height: 14px; color: #fde047; }
+        .slot .me { flex: none; font-family: 'Orbitron', sans-serif; font-size: 8.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--sub); }
+        .slot.empty { background: transparent; border: 1.5px dashed rgba(255,255,255,.14); color: var(--faint); font-weight: 400; font-size: 12.5px; }
+        .slot.switch { border-color: currentColor; color: inherit; font-weight: 600; }
+        .team.a .slot.switch { color: var(--cyan-2); }
+        .team.b .slot.switch { color: var(--pink); }
+
+        /* ---------------- Live play ---------------- */
+        .out-banner {
+            position: fixed; left: 50%; bottom: calc(var(--sab) + 28px); transform: translateX(-50%); z-index: 12;
+            padding: 10px 16px; border-radius: 14px; background: rgba(0,0,0,.6); border: 1px solid var(--line);
+            font-family: var(--ui); font-size: 13.5px; color: #e5e7eb; white-space: nowrap; pointer-events: none;
         }
 
-        .pause-title { font-size: 44px; font-weight: 900; letter-spacing: .12em; color: #22d3ee; margin-bottom: 12px; }
+        /* ---------------- Result ---------------- */
+        .result-title { font-size: clamp(28px, 8.5vw, 44px); font-weight: 900; letter-spacing: .05em; margin: 6px 0 18px; }
+        .result-title.a { color: var(--cyan); text-shadow: 0 0 16px rgba(0,243,255,.7); }
+        .result-title.b { color: var(--pink); text-shadow: 0 0 16px rgba(255,43,214,.7); }
+        .result-title.draw { color: #fde047; text-shadow: 0 0 16px rgba(253,224,71,.5); }
+        .result-teams { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .rteam { padding: 14px 12px; border-radius: 18px; background: rgba(0,0,0,.35); border: 1.5px solid; }
+        .rteam.a { border-color: rgba(0,243,255,.5); }
+        .rteam.b { border-color: rgba(255,43,214,.5); }
+        .rteam.win { box-shadow: 0 0 22px rgba(253,224,71,.35); border-color: #facc15; }
+        .rteam-name { font-size: 10.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+        .rteam.a .rteam-name { color: var(--cyan); }
+        .rteam.b .rteam-name { color: var(--pink); }
+        .rteam-score { font-size: 40px; font-weight: 900; margin: 4px 0 8px; }
+        .rteam-players { display: flex; flex-direction: column; gap: 4px; font-family: var(--ui); font-size: 13px; color: #d1d5db; }
+        .rteam-players div { display: flex; justify-content: space-between; gap: 6px; }
+        .rteam-players span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .rteam-players b { font-family: 'Orbitron', sans-serif; font-size: 12px; }
+        #againRoundBtn { margin-top: 20px; }
+
+        /* ---------------- Sheets ---------------- */
+        .backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.6); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+        .sheet {
+            position: fixed; z-index: 41; left: 50%; top: calc(var(--sat) + 9vh); transform: translateX(-50%);
+            width: calc(100% - 32px); max-width: 380px; max-height: calc(100% - var(--sat) - var(--sab) - 11vh); overflow-y: auto;
+            padding: 22px 20px 18px; border-radius: 22px; background: #0b0b16; border: 1px solid rgba(0,243,255,.3);
+            box-shadow: 0 0 30px rgba(0,243,255,.15), 0 30px 60px rgba(0,0,0,.6); text-align: left; touch-action: pan-y;
+        }
+        .sheet h3 { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+        .sheet input {
+            width: 100%; margin-top: 16px; padding: 14px 16px; border-radius: 14px; font-size: 18px; font-family: var(--ui); font-weight: 600;
+            color: #fff; background: rgba(255,255,255,.06); border: 1.5px solid var(--line); outline: none;
+        }
+        .sheet input:focus { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0,243,255,.25); }
+        #codeInput { font-family: 'Orbitron', sans-serif; font-size: 30px; font-weight: 900; letter-spacing: .4em; text-align: center; text-transform: uppercase; padding-left: .4em; }
+        .sheet-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 6px; }
+        .sheet-actions .text-btn { margin: 0; }
+        .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .set-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 13px 2px; border-bottom: 1px solid rgba(255,255,255,.08); }
+        .set-label { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--sub); }
+        .set-value { display: flex; align-items: center; gap: 10px; font-family: var(--ui); font-size: 15px; font-weight: 600; min-width: 0; }
+        .set-value span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .seg { display: inline-flex; padding: 3px; border-radius: 11px; background: rgba(255,255,255,.07); }
+        .seg button { padding: 7px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; letter-spacing: .1em; color: var(--sub); }
+        .seg button.on { background: var(--cyan); color: #00141a; }
+        .about { display: flex; flex-direction: column; align-items: center; gap: 3px; margin-top: 18px; padding: 18px 12px 6px; text-align: center; }
+        .about img { width: 44px; height: 44px; margin-bottom: 6px; opacity: .95; }
+        .about .an { font-size: 20px; font-weight: 900; letter-spacing: .12em; }
+        .about .meta { font-family: var(--ui); font-size: 12px; color: var(--sub); }
+        .about .url { font-family: var(--ui); font-size: 12px; color: var(--cyan-2); }
+        .about a { margin-top: 10px; }
+
+        .toast {
+            position: fixed; z-index: 70; left: 50%; top: calc(var(--sat) + 16px); transform: translateX(-50%);
+            max-width: calc(100% - 32px); padding: 11px 16px; border-radius: 14px; background: #12121f;
+            border: 1px solid rgba(255,43,214,.45); color: #fff; font-family: var(--ui); font-size: 14px; text-align: center;
+            box-shadow: 0 12px 30px rgba(0,0,0,.5);
+        }
 
         @media (min-width: 640px) {
-            #hud { padding-top: calc(var(--sat) + 22px); padding-left: calc(var(--sal) + 24px); padding-right: calc(var(--sar) + 24px); }
+            #hud { padding-top: calc(var(--sat) + 20px); padding-left: calc(var(--sal) + 24px); padding-right: calc(var(--sar) + 24px); }
             .hud-label { font-size: 12px; }
             #highScoreDisplay { font-size: 26px; }
             #scoreDisplay { font-size: 76px; }
-            .lead { font-size: 16px; }
+            .overlay.with-hud { padding-top: calc(var(--sat) + 96px); }
         }
-
+        @media (max-height: 700px) {
+            .float { margin-bottom: 8px; }
+            .lead { margin-bottom: 14px; font-size: 13.5px; }
+            .qr { width: 92px; height: 92px; }
+        }
         @media (prefers-reduced-motion: reduce) {
-            .float, .score-pop { animation: none; }
+            .float, .score-pop, .intro-hint { animation: none; }
         }
     </style>
 </head>
@@ -311,813 +414,214 @@
     <div id="safeProbe"></div>
 
     <!-- HUD -->
-    <div id="hud">
+    <div id="hud" class="hidden">
         <div class="hud-left">
-            <div class="hud-label">Beste score</div>
-            <div id="highScoreDisplay" class="glow-pink">0</div>
-            <div id="comboBadge" class="hidden">
-                COMBO x<span id="comboCount">1</span>
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.6 2.2c.3 2.6-.9 4.4-2.3 6-1.5 1.7-3.3 3.4-3.3 6.4 0 3.6 2.6 6.9 6 6.9s5.9-2.7 5.9-6.6c0-2.4-1-4.2-2.2-5.6.1 1.6-.4 2.9-1.6 3.6.4-3.8-.7-7.9-2.5-10.7zM12.4 19.6c-1.6 0-2.8-1.3-2.8-3 0-1.5.9-2.4 1.8-3.4.2 1.1.9 1.8 1.8 2.1.3-.9.3-1.8.1-2.7 1.2.9 1.9 2.1 1.9 3.6 0 1.9-1.2 3.4-2.8 3.4z"/></svg>
+            <div id="soloInfo">
+                <div class="hud-label" data-i18n="best">Beste score</div>
+                <div id="highScoreDisplay" class="glow-pink">0</div>
+                <div id="comboBadge" class="hidden">
+                    COMBO x<span id="comboCount">1</span>
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.6 2.2c.3 2.6-.9 4.4-2.3 6-1.5 1.7-3.3 3.4-3.3 6.4 0 3.6 2.6 6.9 6 6.9s5.9-2.7 5.9-6.6c0-2.4-1-4.2-2.2-5.6.1 1.6-.4 2.9-1.6 3.6.4-3.8-.7-7.9-2.5-10.7zM12.4 19.6c-1.6 0-2.8-1.3-2.8-3 0-1.5.9-2.4 1.8-3.4.2 1.1.9 1.8 1.8 2.1.3-.9.3-1.8.1-2.7 1.2.9 1.9 2.1 1.9 3.6 0 1.9-1.2 3.4-2.8 3.4z"/></svg>
+                </div>
+            </div>
+            <div id="teamInfo" class="hidden">
+                <div class="team-pill a" id="pillA"><span data-i18n="teamShortA">Cyaan</span><b id="teamScoreA">0</b></div>
+                <div class="team-pill b" id="pillB"><span data-i18n="teamShortB">Roze</span><b id="teamScoreB">0</b></div>
             </div>
         </div>
         <div id="scoreDisplay" class="glow-cyan">0</div>
         <div class="hud-right">
-            <button id="soundToggle" class="icon-btn" aria-label="Geluid aan of uit">
-                <svg id="soundOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
-                </svg>
-                <svg id="soundOffIcon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
-                    <path d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
-                </svg>
+            <button id="soundToggle" class="icon-btn" data-i18n-aria="soundAria">
+                <svg id="soundOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+                <svg id="soundOffIcon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/><path d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/></svg>
+            </button>
+            <button id="gearBtn" class="icon-btn" data-i18n-aria="settingsAria">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
         </div>
     </div>
 
-    <!-- Startscherm -->
-    <div id="startScreen" class="overlay">
-        <div class="float">
-            <span class="chip">Arcade Edition</span>
-            <h1 class="title">NEON PULSE</h1>
-        </div>
-
-        <p class="lead" id="howTo">
-            Tik op het scherm om omhoog te pulseren.
-            Vlieg door de <b class="c-gold">gouden kernen</b> voor bonuspunten en een hogere combo.
-        </p>
-
-        <button id="startBtn" class="arcade-btn">Spelen</button>
-
-        <div id="installTip" class="install-tip hidden">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a2 2 0 00-2 2v6a2 2 0 002 2h14a2 2 0 002-2v-6a2 2 0 00-2-2h-1"/>
-            </svg>
-            <span>Speel op volledig scherm: tik op <b>Deel</b> en dan <b>Zet op beginscherm</b>.</span>
+    <!-- Intro: An Artnomad Game -->
+    <div id="intro" class="intro hidden" role="button" tabindex="0" aria-label="An Artnomad Game">
+        <div class="intro-group">
+            <div class="intro-mark-box"><img id="introMark" src="artnomad.webp" alt="" width="112" height="112" aria-hidden="true"></div>
+            <span class="intro-line">
+                <span class="ghost" aria-hidden="true">An Artnomad Game</span>
+                <span class="typed"><span id="introTyped"></span><span id="introCaret" class="caret blink">|</span></span>
+            </span>
+            <span class="intro-hint" data-i18n="tapToBegin">Tik om te beginnen</span>
         </div>
     </div>
 
-    <!-- Pauze -->
+    <!-- Language -->
+    <div id="langScreen" class="overlay hidden">
+        <div class="inner">
+            <div class="title small">NEON PULSE</div>
+            <h2 class="h2" data-i18n="chooseLang">Kies je taal</h2>
+            <p class="muted" data-i18n="chooseLangSub"></p>
+            <div class="lang-card">
+                <button class="lang-btn" data-lang="nl"><span class="lang-name">Nederlands</span><span class="lang-sub">Speel in het Nederlands</span></button>
+                <button class="lang-btn" data-lang="en"><span class="lang-name">English</span><span class="lang-sub">Play in English</span></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Landing -->
+    <div id="landing" class="overlay with-hud hidden">
+        <div class="inner">
+            <div class="float">
+                <span class="chip" data-i18n="arcade">Arcade Edition</span>
+                <h1 class="title">NEON PULSE</h1>
+            </div>
+            <p class="lead" id="howTo"></p>
+            <button id="soloBtn" class="arcade-btn" data-i18n="solo">Solo spelen</button>
+            <div class="btn-row">
+                <button id="createBtn" class="ghost-btn pink" data-i18n="createRoom">Maak een room</button>
+                <button id="joinBtn" class="ghost-btn" data-i18n="joinRoom">Doe mee</button>
+            </div>
+            <section class="board" id="landingBoard"></section>
+            <div id="installTip" class="install-tip hidden">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M6 11H5a2 2 0 00-2 2v6a2 2 0 002 2h14a2 2 0 002-2v-6a2 2 0 00-2-2h-1"/></svg>
+                <span data-i18n-html="installTip"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pause (solo) -->
     <div id="pauseScreen" class="overlay hidden">
-        <div class="pause-title">PAUZE</div>
-        <p class="sub-hint">Tik om verder te gaan</p>
-    </div>
-
-    <!-- Game over -->
-    <div id="gameOverScreen" class="overlay hidden">
-        <h2 class="crash glow-pink">CRASH!</h2>
-        <div id="newRecordBadge" class="hidden">&#9733; Nieuw record &#9733;</div>
-
-        <div class="score-card">
-            <div class="score-row">
-                <span>Score</span>
-                <span id="finalScore" class="glow-cyan">0</span>
-            </div>
-            <div class="score-row">
-                <span>Beste</span>
-                <span id="finalBestScore">0</span>
-            </div>
+        <div class="inner">
+            <div class="pause-title" data-i18n="pause">PAUZE</div>
+            <p class="sub-hint" data-i18n="tapToContinue"></p>
         </div>
-
-        <button id="restartBtn" class="arcade-btn">Opnieuw</button>
-        <p class="sub-hint" id="restartHint">of tik ergens op het scherm</p>
     </div>
 
-    <script>
-    (() => {
-        'use strict';
-
-        // --- DOM ---
-        const $ = (id) => document.getElementById(id);
-        const canvas = $('gameCanvas');
-        const ctx = canvas.getContext('2d', { alpha: false });
-        const startScreen = $('startScreen');
-        const pauseScreen = $('pauseScreen');
-        const gameOverScreen = $('gameOverScreen');
-        const startBtn = $('startBtn');
-        const restartBtn = $('restartBtn');
-        const scoreDisplay = $('scoreDisplay');
-        const highScoreDisplay = $('highScoreDisplay');
-        const finalScore = $('finalScore');
-        const finalBestScore = $('finalBestScore');
-        const newRecordBadge = $('newRecordBadge');
-        const comboBadge = $('comboBadge');
-        const comboCount = $('comboCount');
-        const soundToggle = $('soundToggle');
-        const soundOnIcon = $('soundOnIcon');
-        const soundOffIcon = $('soundOffIcon');
-        const safeProbe = $('safeProbe');
-
-        // --- Opslag (kan falen in privé-modus) ---
-        const store = {
-            get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-            set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-        };
-
-        // --- Toestel ---
-        const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-        const isIOS = /iP(hone|od|ad)/.test(navigator.userAgent) ||
-            (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-
-        if (!isTouch) {
-            $('howTo').innerHTML = 'Klik of druk op <b class="c-cyan">SPATIE</b> om omhoog te pulseren. ' +
-                'Vlieg door de <b class="c-gold">gouden kernen</b> voor bonuspunten en een hogere combo.';
-            $('restartHint').textContent = 'of druk op spatie';
-        }
-        if (isIOS && !isStandalone) $('installTip').classList.remove('hidden');
-
-        // --- Game state ---
-        let gameState = 'START'; // START, PLAYING, PAUSED, GAMEOVER
-        let score = 0;
-        let highScore = parseInt(store.get('neonPulseHighScore'), 10) || 0;
-        let combo = 1;
-        let restartReadyAt = 0;
-        let gameOverTimer = null;
-
-        // Scherm en fysica (fysica in CSS-pixels per 1/60 s)
-        let W = 0, H = 0, dpr = 1;
-        let playTop = 0, playBottom = 0;
-        const gravity = 0.45;
-        const jumpStrength = -8.5;
-        let baseSpeed = 4.2;
-        let speedCap = 4.5;
-        let currentSpeed = baseSpeed;
-        let shakeTime = 0;
-        let shakeIntensity = 0;
-
-        const player = { x: 0, y: 0, radius: 14, vy: 0, trail: [] };
-
-        let gates = [];
-        let particles = [];
-        let floatingTexts = [];
-        let bgStars = [];
-        let frameCount = 0;
-        let bgGrad = null;
-
-        // --- GELUID (Web Audio, geen externe bibliotheek) ---
-        const Sound = (() => {
-            let ac = null, master = null, noiseBuf = null;
-            let enabled = store.get('neonPulseSound') !== 'off';
-
-            function unlock() {
-                if (!ac) {
-                    const AC = window.AudioContext || window.webkitAudioContext;
-                    if (!AC) return;
-                    try {
-                        ac = new AC();
-                    } catch (e) { return; }
-                    master = ac.createGain();
-                    master.gain.value = 0.55;
-                    master.connect(ac.destination);
-
-                    // Bruine ruis voor de crash
-                    const len = Math.floor(ac.sampleRate * 0.7);
-                    noiseBuf = ac.createBuffer(1, len, ac.sampleRate);
-                    const d = noiseBuf.getChannelData(0);
-                    let last = 0;
-                    for (let i = 0; i < len; i++) {
-                        const white = Math.random() * 2 - 1;
-                        last = (last + 0.02 * white) / 1.02;
-                        d[i] = last * 3.5;
-                    }
-                }
-                if (ac.state !== 'running') {
-                    const p = ac.resume();
-                    if (p && p.catch) p.catch(() => {});
-                }
-            }
-
-            function tone(freq, type, dur, vol, when, slideTo) {
-                const o = ac.createOscillator();
-                const g = ac.createGain();
-                o.type = type;
-                o.frequency.setValueAtTime(freq, when);
-                if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, when + dur);
-                g.gain.setValueAtTime(0.0001, when);
-                g.gain.exponentialRampToValueAtTime(vol, when + 0.006);
-                g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
-                o.connect(g);
-                g.connect(master);
-                o.start(when);
-                o.stop(when + dur + 0.03);
-            }
-
-            function play(type, step = 0) {
-                if (!enabled || !ac || ac.state !== 'running') return;
-                try {
-                    const t = ac.currentTime;
-                    if (type === 'jump') {
-                        tone(523.25, 'triangle', 0.11, 0.2, t, 720);
-                    } else if (type === 'score') {
-                        tone(659.25, 'sine', 0.22, 0.24, t);
-                    } else if (type === 'combo') {
-                        // Toonhoogte stijgt mee met de combo
-                        const notes = [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.5, 1568];
-                        const f = notes[Math.max(0, Math.min(step, notes.length - 1))];
-                        tone(f, 'sine', 0.34, 0.22, t);
-                        tone(392, 'sine', 0.34, 0.14, t);
-                        tone(f * 2, 'triangle', 0.14, 0.05, t);
-                    } else if (type === 'crash') {
-                        const src = ac.createBufferSource();
-                        src.buffer = noiseBuf;
-                        const lp = ac.createBiquadFilter();
-                        lp.type = 'lowpass';
-                        lp.frequency.setValueAtTime(1400, t);
-                        lp.frequency.exponentialRampToValueAtTime(200, t + 0.5);
-                        const g = ac.createGain();
-                        g.gain.setValueAtTime(0.0001, t);
-                        g.gain.exponentialRampToValueAtTime(0.9, t + 0.01);
-                        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
-                        src.connect(lp);
-                        lp.connect(g);
-                        g.connect(master);
-                        src.start(t);
-                        src.stop(t + 0.6);
-                        tone(120, 'sine', 0.45, 0.5, t, 38);
-                    }
-                } catch (e) { /* snelle triggers negeren */ }
-            }
-
-            function setEnabled(v) {
-                enabled = v;
-                store.set('neonPulseSound', v ? 'on' : 'off');
-            }
-
-            return { unlock, play, setEnabled, get enabled() { return enabled; } };
-        })();
-
-        function renderSoundIcon() {
-            soundOnIcon.classList.toggle('hidden', !Sound.enabled);
-            soundOffIcon.classList.toggle('hidden', Sound.enabled);
-        }
-
-        // --- SCHERM ---
-        function readSafeArea() {
-            const cs = getComputedStyle(safeProbe);
-            return {
-                top: parseFloat(cs.paddingTop) || 0,
-                bottom: parseFloat(cs.paddingBottom) || 0
-            };
-        }
-
-        function resizeCanvas() {
-            W = window.innerWidth;
-            H = window.innerHeight;
-            dpr = Math.min(window.devicePixelRatio || 1, 2);
-            canvas.width = Math.round(W * dpr);
-            canvas.height = Math.round(H * dpr);
-
-            const safe = readSafeArea();
-            playTop = safe.top;
-            playBottom = H - safe.bottom;
-
-            // Speler iets links van het midden, zodat je op smalle schermen ver genoeg vooruit ziet
-            player.x = Math.max(70, Math.min(W * 0.22, 220));
-            if (gameState === 'START') player.y = (playTop + playBottom) / 2;
-
-            // Snelheid schaalt mee met de schermbreedte; smalle schermen versnellen minder ver
-            baseSpeed = Math.max(4, Math.min(W * 0.0045, 6.5));
-            speedCap = W < 600 ? 3 : 4.5;
-            if (gameState !== 'PLAYING') currentSpeed = baseSpeed;
-
-            bgGrad = ctx.createRadialGradient(W / 2, H / 2, 50, W / 2, H / 2, Math.max(W, H));
-            bgGrad.addColorStop(0, '#0d0d1a');
-            bgGrad.addColorStop(1, '#040408');
-
-            initStars();
-        }
-
-        function initStars() {
-            bgStars = [];
-            const starCount = Math.max(20, Math.floor((W * H) / 12000));
-            for (let i = 0; i < starCount; i++) {
-                bgStars.push({
-                    x: Math.random() * W,
-                    y: Math.random() * H,
-                    size: Math.random() * 2 + 0.5,
-                    speed: Math.random() * 0.8 + 0.2,
-                    alpha: Math.random() * 0.6 + 0.2
-                });
-            }
-        }
-
-        // --- SPEL ---
-        function resetGame() {
-            score = 0;
-            combo = 1;
-            currentSpeed = baseSpeed;
-            gates = [];
-            particles = [];
-            floatingTexts = [];
-            frameCount = 0;
-
-            player.y = (playTop + playBottom) / 2;
-            player.vy = 0;
-            player.trail = [];
-
-            updateScoreUI();
-            updateComboUI();
-            highScoreDisplay.textContent = highScore;
-
-            // Eerste poort iets verder weg zodat de speler tijd heeft
-            spawnGate(W + 250);
-        }
-
-        function startGame() {
-            Sound.unlock();
-            clearTimeout(gameOverTimer);
-            resetGame();
-            gameState = 'PLAYING';
-            startScreen.classList.add('hidden');
-            gameOverScreen.classList.add('hidden');
-            pauseScreen.classList.add('hidden');
-            jump();
-        }
-
-        function pauseGame() {
-            if (gameState !== 'PLAYING') return;
-            gameState = 'PAUSED';
-            pauseScreen.classList.remove('hidden');
-        }
-
-        function resumeGame() {
-            if (gameState !== 'PAUSED') return;
-            gameState = 'PLAYING';
-            pauseScreen.classList.add('hidden');
-            jump();
-        }
-
-        function jump() {
-            if (gameState !== 'PLAYING') return;
-            player.vy = jumpStrength;
-            Sound.play('jump');
-
-            for (let i = 0; i < 6; i++) {
-                particles.push({
-                    x: player.x - 5,
-                    y: player.y + 5,
-                    vx: (Math.random() - 0.8) * 3,
-                    vy: Math.random() * 3 + 1,
-                    radius: Math.random() * 3 + 1.5,
-                    color: '#00f3ff',
-                    alpha: 1,
-                    decay: 0.04
-                });
-            }
-        }
-
-        function spawnGate(xPos) {
-            const minGap = 135;
-            const maxGap = Math.max(150, 210 - score * 1.2);
-            const gapHeight = Math.random() * (maxGap - minGap) + minGap;
-
-            const margin = 80;
-            const minY = playTop + margin + gapHeight / 2;
-            const maxY = Math.max(minY, playBottom - margin - gapHeight / 2);
-            const gapY = Math.random() * (maxY - minY) + minY;
-
-            const neonColors = ['#ff007f', '#9d00ff', '#00ff88', '#ff5500'];
-            const color = neonColors[Math.floor(Math.random() * neonColors.length)];
-
-            gates.push({
-                x: xPos,
-                width: 24,
-                gapY: gapY,
-                gapHeight: gapHeight,
-                color: color,
-                passed: false,
-                coreCollected: false,
-                pulseAngle: 0
-            });
-        }
-
-        function createExplosion(x, y, color, count = 25) {
-            for (let i = 0; i < count; i++) {
-                const angle = Math.random() * Math.PI * 2;
-                const speed = Math.random() * 6 + 1;
-                particles.push({
-                    x: x,
-                    y: y,
-                    vx: Math.cos(angle) * speed,
-                    vy: Math.sin(angle) * speed,
-                    radius: Math.random() * 4 + 2,
-                    color: color,
-                    alpha: 1,
-                    decay: Math.random() * 0.02 + 0.015
-                });
-            }
-        }
-
-        function addFloatingText(x, y, text, color) {
-            floatingTexts.push({ x, y, text, color, alpha: 1, vy: -1.8 });
-        }
-
-        function triggerShake(duration, intensity) {
-            shakeTime = duration;
-            shakeIntensity = intensity;
-        }
-
-        function gameOver() {
-            gameState = 'GAMEOVER';
-            Sound.play('crash');
-            triggerShake(20, 12);
-            createExplosion(player.x, player.y, '#00f3ff', 40);
-            createExplosion(player.x, player.y, '#ff007f', 30);
-
-            let isNewRecord = false;
-            if (score > highScore) {
-                highScore = score;
-                store.set('neonPulseHighScore', highScore);
-                highScoreDisplay.textContent = highScore;
-                isNewRecord = true;
-            }
-
-            // Game-over-scherm iets later tonen, en pas na een korte pauze laten herstarten,
-            // zodat een laatste snelle tik niet meteen een nieuw spel start
-            gameOverTimer = setTimeout(() => {
-                finalScore.textContent = score;
-                finalBestScore.textContent = highScore;
-                newRecordBadge.classList.toggle('hidden', !(isNewRecord && score > 0));
-                gameOverScreen.classList.remove('hidden');
-                restartReadyAt = performance.now() + 450;
-            }, 450);
-        }
-
-        function updateScoreUI() {
-            scoreDisplay.textContent = score;
-            scoreDisplay.classList.remove('score-pop');
-            void scoreDisplay.offsetWidth;
-            scoreDisplay.classList.add('score-pop');
-        }
-
-        function updateComboUI() {
-            if (combo > 1) {
-                comboBadge.classList.remove('hidden');
-                comboCount.textContent = combo;
-            } else {
-                comboBadge.classList.add('hidden');
-            }
-        }
-
-        // --- UPDATE (vaste stap van 1/60 s) ---
-        function update() {
-            frameCount++;
-
-            const starFactor = gameState === 'PLAYING' ? (currentSpeed / baseSpeed) : (gameState === 'PAUSED' ? 0 : 0.5);
-            for (const star of bgStars) {
-                star.x -= star.speed * starFactor;
-                if (star.x < 0) {
-                    star.x = W;
-                    star.y = Math.random() * H;
-                }
-            }
-
-            if (gameState === 'PAUSED') return;
-
-            if (shakeTime > 0) shakeTime--;
-
-            for (let i = particles.length - 1; i >= 0; i--) {
-                const p = particles[i];
-                p.x += p.vx;
-                p.y += p.vy;
-                p.alpha -= p.decay;
-                if (p.alpha <= 0) particles.splice(i, 1);
-            }
-
-            for (let i = floatingTexts.length - 1; i >= 0; i--) {
-                const ft = floatingTexts[i];
-                ft.y += ft.vy;
-                ft.alpha -= 0.02;
-                if (ft.alpha <= 0) floatingTexts.splice(i, 1);
-            }
-
-            if (gameState === 'START') {
-                player.y = (playTop + playBottom) / 2 + Math.sin(frameCount * 0.06) * 15;
-                updateTrail();
-                return;
-            }
-
-            if (gameState !== 'PLAYING') return;
-
-            player.vy += gravity;
-            player.y += player.vy;
-            updateTrail();
-
-            currentSpeed = baseSpeed + Math.min(score * 0.05, speedCap);
-
-            if (player.y - player.radius < playTop || player.y + player.radius > playBottom) {
-                gameOver();
-                return;
-            }
-
-            const gateSpacing = Math.max(260, 340 - score * 1.5);
-            if (gates.length === 0 || (W - gates[gates.length - 1].x) >= gateSpacing) {
-                spawnGate(W + 50);
-            }
-
-            for (let i = gates.length - 1; i >= 0; i--) {
-                const g = gates[i];
-                g.x -= currentSpeed;
-                g.pulseAngle += 0.1;
-
-                const topWallBottom = g.gapY - g.gapHeight / 2;
-                const bottomWallTop = g.gapY + g.gapHeight / 2;
-
-                if (player.x + player.radius > g.x && player.x - player.radius < g.x + g.width) {
-                    if (player.y - player.radius < topWallBottom || player.y + player.radius > bottomWallTop) {
-                        gameOver();
-                        return;
-                    }
-
-                    // Gouden kern in het midden (risk/reward)
-                    const distToCore = Math.hypot(player.x - (g.x + g.width / 2), player.y - g.gapY);
-                    if (!g.coreCollected && distToCore < player.radius + 16) {
-                        g.coreCollected = true;
-                        combo++;
-                        const bonus = combo;
-                        score += bonus;
-                        updateScoreUI();
-                        updateComboUI();
-                        Sound.play('combo', combo - 2);
-                        createExplosion(g.x + g.width / 2, g.gapY, '#ffd700', 18);
-                        addFloatingText(player.x, player.y - 25, `PERFECT! +${bonus}`, '#ffd700');
-                        triggerShake(6, 3);
-                    }
-                }
-
-                if (!g.passed && g.x + g.width < player.x - player.radius) {
-                    g.passed = true;
-                    if (!g.coreCollected) {
-                        combo = 1;
-                        score += 1;
-                        updateScoreUI();
-                        updateComboUI();
-                        Sound.play('score');
-                        addFloatingText(player.x, player.y - 20, '+1', '#00f3ff');
-                    }
-                }
-
-                if (g.x + g.width < -50) gates.splice(i, 1);
-            }
-        }
-
-        function updateTrail() {
-            player.trail.push({ x: player.x, y: player.y });
-            if (player.trail.length > 18) player.trail.shift();
-            for (const t of player.trail) t.x -= currentSpeed * 0.85;
-        }
-
-        // --- TEKENEN ---
-        function glow(color, blur) {
-            ctx.shadowColor = color;
-            ctx.shadowBlur = blur * dpr; // shadowBlur schaalt niet mee met de transform
-        }
-
-        function draw() {
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            ctx.shadowBlur = 0;
-
-            ctx.fillStyle = bgGrad;
-            ctx.fillRect(0, 0, W, H);
-
-            ctx.save();
-            if (shakeTime > 0) {
-                ctx.translate((Math.random() - 0.5) * shakeIntensity, (Math.random() - 0.5) * shakeIntensity);
-            }
-
-            // Raster
-            ctx.strokeStyle = 'rgba(0, 243, 255, 0.05)';
-            ctx.lineWidth = 1;
-            const gridSize = 50;
-            const offsetX = -(frameCount * (currentSpeed * 0.3)) % gridSize;
-            ctx.beginPath();
-            for (let x = offsetX; x < W; x += gridSize) {
-                ctx.moveTo(x, 0);
-                ctx.lineTo(x, H);
-            }
-            for (let y = 0; y < H; y += gridSize) {
-                ctx.moveTo(0, y);
-                ctx.lineTo(W, y);
-            }
-            ctx.stroke();
-
-            // Sterren
-            ctx.fillStyle = '#fff';
-            for (const star of bgStars) {
-                ctx.globalAlpha = star.alpha;
-                ctx.beginPath();
-                ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
-                ctx.fill();
-            }
-            ctx.globalAlpha = 1;
-
-            // Gevaarlijke boven- en onderrand (binnen het veilige gebied)
-            glow('#ff0055', 15);
-            ctx.fillStyle = '#ff0055';
-            ctx.fillRect(0, playTop, W, 4);
-            ctx.fillRect(0, playBottom - 4, W, 4);
-            ctx.shadowBlur = 0;
-
-            // Poorten
-            for (const g of gates) {
-                const topHeight = g.gapY - g.gapHeight / 2;
-                const bottomY = g.gapY + g.gapHeight / 2;
-                const bottomHeight = H - bottomY;
-
-                glow(g.color, 20);
-                ctx.fillStyle = g.color;
-                ctx.beginPath();
-                if (ctx.roundRect) {
-                    ctx.roundRect(g.x, -10, g.width, topHeight + 10, 8);
-                    ctx.roundRect(g.x, bottomY, g.width, bottomHeight + 10, 8);
-                } else {
-                    ctx.rect(g.x, -10, g.width, topHeight + 10);
-                    ctx.rect(g.x, bottomY, g.width, bottomHeight + 10);
-                }
-                ctx.fill();
-
-                ctx.shadowBlur = 0;
-                ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-                ctx.fillRect(g.x + g.width * 0.35, 0, g.width * 0.3, Math.max(0, topHeight - 4));
-                ctx.fillRect(g.x + g.width * 0.35, bottomY + 4, g.width * 0.3, bottomHeight);
-
-                if (!g.coreCollected) {
-                    const pulseSize = 8 + Math.sin(g.pulseAngle) * 2.5;
-                    const coreX = g.x + g.width / 2;
-
-                    ctx.beginPath();
-                    ctx.arc(coreX, g.gapY, pulseSize + 5, 0, Math.PI * 2);
-                    ctx.strokeStyle = 'rgba(255, 215, 0, 0.4)';
-                    ctx.lineWidth = 2;
-                    ctx.stroke();
-
-                    glow('#ffd700', 15);
-                    ctx.fillStyle = '#ffd700';
-                    ctx.beginPath();
-                    ctx.arc(coreX, g.gapY, pulseSize, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.shadowBlur = 0;
-                }
-            }
-
-            if (gameState !== 'GAMEOVER') {
-                // Staart
-                const n = player.trail.length;
-                for (let i = 0; i < n - 1; i++) {
-                    const ratio = i / n;
-                    ctx.beginPath();
-                    ctx.arc(player.trail[i].x, player.trail[i].y, player.radius * ratio * 0.85, 0, Math.PI * 2);
-                    ctx.fillStyle = `rgba(0, 243, 255, ${ratio * 0.4})`;
-                    ctx.fill();
-                }
-
-                // Speler
-                glow('#00f3ff', 25);
-                ctx.fillStyle = '#00f3ff';
-                ctx.beginPath();
-                ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
-                ctx.fill();
-
-                ctx.shadowBlur = 0;
-                ctx.fillStyle = '#ffffff';
-                ctx.beginPath();
-                ctx.arc(player.x, player.y, player.radius * 0.55, 0, Math.PI * 2);
-                ctx.fill();
-            }
-
-            // Deeltjes: additief in plaats van shadowBlur per deeltje (veel lichter op mobiel)
-            if (particles.length) {
-                ctx.globalCompositeOperation = 'lighter';
-                for (const p of particles) {
-                    const a = Math.max(0, p.alpha);
-                    ctx.fillStyle = p.color;
-                    ctx.globalAlpha = a * 0.25;
-                    ctx.beginPath();
-                    ctx.arc(p.x, p.y, p.radius * 2.2, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.globalAlpha = a;
-                    ctx.beginPath();
-                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-                ctx.globalAlpha = 1;
-                ctx.globalCompositeOperation = 'source-over';
-            }
-
-            // Zwevende teksten
-            if (floatingTexts.length) {
-                ctx.font = 'bold 18px Orbitron, sans-serif';
-                ctx.textAlign = 'center';
-                for (const ft of floatingTexts) {
-                    ctx.globalAlpha = Math.max(0, ft.alpha);
-                    ctx.fillStyle = ft.color;
-                    glow(ft.color, 8);
-                    ctx.fillText(ft.text, ft.x, ft.y);
-                }
-                ctx.shadowBlur = 0;
-                ctx.globalAlpha = 1;
-            }
-
-            ctx.restore();
-        }
-
-        // --- LUS: vaste stap, zodat 60 Hz en 120 Hz schermen even snel spelen ---
-        const STEP = 1000 / 60;
-        let acc = 0;
-        let lastTime = 0;
-
-        function gameLoop(now) {
-            if (!lastTime) lastTime = now;
-            let dt = now - lastTime;
-            lastTime = now;
-            if (dt > 250) dt = STEP; // na achtergrond of hapering niet inhalen
-            acc += dt;
-            let steps = 0;
-            while (acc >= STEP && steps < 4) {
-                update();
-                acc -= STEP;
-                steps++;
-            }
-            if (steps === 4) acc = 0;
-            draw();
-            requestAnimationFrame(gameLoop);
-        }
-
-        // --- BESTURING ---
-        function handlePress(e) {
-            if (e.target.closest && e.target.closest('button')) return;
-            if (e.type === 'touchstart') e.preventDefault();
-            Sound.unlock();
-
-            if (gameState === 'PLAYING') {
-                jump();
-            } else if (gameState === 'PAUSED') {
-                resumeGame();
-            } else if (gameState === 'START') {
-                startGame();
-            } else if (gameState === 'GAMEOVER' && !gameOverScreen.classList.contains('hidden') && performance.now() >= restartReadyAt) {
-                startGame();
-            }
-        }
-
-        window.addEventListener('touchstart', handlePress, { passive: false });
-        window.addEventListener('mousedown', handlePress);
-        // iOS geeft audio soms pas vrij bij het loslaten van de vinger
-        window.addEventListener('touchend', () => Sound.unlock(), { passive: true });
-
-        window.addEventListener('keydown', (e) => {
-            if (e.code === 'Space' || e.code === 'ArrowUp') {
-                e.preventDefault();
-                if (e.repeat) return;
-                Sound.unlock();
-                if (gameState === 'PLAYING') jump();
-                else if (gameState === 'PAUSED') resumeGame();
-                else if (gameState === 'START') startGame();
-                else if (gameState === 'GAMEOVER' && !gameOverScreen.classList.contains('hidden') && performance.now() >= restartReadyAt) startGame();
-            } else if (e.code === 'Escape' || e.code === 'KeyP') {
-                if (gameState === 'PLAYING') pauseGame();
-                else if (gameState === 'PAUSED') resumeGame();
-            }
-        });
-
-        startBtn.addEventListener('click', startGame);
-        restartBtn.addEventListener('click', () => {
-            if (performance.now() >= restartReadyAt) startGame();
-        });
-
-        soundToggle.addEventListener('click', (e) => {
-            e.stopPropagation();
-            Sound.unlock();
-            Sound.setEnabled(!Sound.enabled);
-            renderSoundIcon();
-        });
-
-        // Pauzeren als de app naar de achtergrond gaat (bellen, app wisselen, scherm uit)
-        document.addEventListener('visibilitychange', () => {
-            if (document.hidden) pauseGame();
-            lastTime = 0;
-        });
-        window.addEventListener('pagehide', pauseGame);
-
-        window.addEventListener('resize', resizeCanvas);
-        window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 150));
-
-        // Geen pinch-zoom of dubbeltik-zoom in iOS Safari
-        document.addEventListener('gesturestart', (e) => e.preventDefault());
-        document.addEventListener('dblclick', (e) => e.preventDefault());
-
-        // --- START ---
-        highScoreDisplay.textContent = highScore;
-        renderSoundIcon();
-        resizeCanvas();
-        requestAnimationFrame(gameLoop);
-
-        if ('serviceWorker' in navigator && location.protocol === 'https:') {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('sw.js').catch(() => {});
-            });
-        }
-    })();
-    </script>
+    <!-- Game over (solo) -->
+    <div id="gameOverScreen" class="overlay hidden">
+        <div class="inner">
+            <h2 class="crash glow-pink" data-i18n="crash">CRASH!</h2>
+            <div id="newRecordBadge" class="record hidden">&#9733; <span data-i18n="newRecord"></span> &#9733;</div>
+            <div class="score-card">
+                <div class="score-row"><span data-i18n="score">Score</span><span id="finalScore" class="glow-cyan">0</span></div>
+                <div class="score-row"><span data-i18n="bestShort">Beste</span><span id="finalBestScore">0</span></div>
+            </div>
+            <div id="weekResult" class="week-result"></div>
+            <button id="restartBtn" class="arcade-btn" data-i18n="again">Opnieuw</button>
+            <button id="menuBtn" class="text-btn" data-i18n="menu">Menu</button>
+            <p class="sub-hint" id="restartHint"></p>
+        </div>
+    </div>
+
+    <!-- Lobby -->
+    <div id="lobby" class="overlay hidden">
+        <div class="inner">
+            <div class="topbar">
+                <span class="topbar-title"><span id="connDot" class="conn"></span><span data-i18n="roomCode">Roomcode</span></span>
+                <button id="leaveBtn" class="icon-btn small" data-i18n-aria="leaveAria">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="code-card">
+                <button id="codeBtn" class="code">----</button>
+                <div class="code-actions">
+                    <div id="qr" class="qr"></div>
+                    <div class="code-side">
+                        <button id="shareBtn" class="ghost-btn small">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+                            <span id="shareLabel" data-i18n="shareCode">Deel code</span>
+                        </button>
+                        <p class="muted small" data-i18n="codeHint"></p>
+                    </div>
+                </div>
+            </div>
+            <div id="standing" class="standing hidden"></div>
+            <div class="teams">
+                <div class="team a" data-team="0"><div class="team-head" data-i18n="teamA">Team Cyaan</div><div class="slots" id="slotsA"></div></div>
+                <div class="team b" data-team="1"><div class="team-head" data-i18n="teamB">Team Roze</div><div class="slots" id="slotsB"></div></div>
+            </div>
+            <button id="startRoundBtn" class="arcade-btn"></button>
+            <p id="lobbyHint" class="sub-hint"></p>
+        </div>
+    </div>
+
+    <div id="outBanner" class="out-banner hidden" data-i18n="spectating"></div>
+
+    <!-- Result (room) -->
+    <div id="resultScreen" class="overlay hidden">
+        <div class="inner">
+            <div class="set-label" id="resultRound"></div>
+            <h2 id="resultTitle" class="result-title"></h2>
+            <div class="result-teams">
+                <div class="rteam a" id="rteamA"><div class="rteam-name" data-i18n="teamA"></div><div class="rteam-score" id="resA">0</div><div class="rteam-players" id="resPlayersA"></div></div>
+                <div class="rteam b" id="rteamB"><div class="rteam-name" data-i18n="teamB"></div><div class="rteam-score" id="resB">0</div><div class="rteam-players" id="resPlayersB"></div></div>
+            </div>
+            <div id="resultStanding" class="standing"></div>
+            <button id="againRoundBtn" class="arcade-btn" data-i18n="nextRound">Nog een ronde</button>
+            <p id="resultHint" class="sub-hint"></p>
+            <button id="resultLeaveBtn" class="text-btn" data-i18n="leave">Verlaat room</button>
+        </div>
+    </div>
+
+    <!-- Sheets -->
+    <div id="backdrop" class="backdrop hidden"></div>
+
+    <div id="nameSheet" class="sheet hidden" role="dialog" aria-modal="true">
+        <h3 data-i18n="nameTitle">Hoe heet je?</h3>
+        <p class="muted" data-i18n="nameSub"></p>
+        <form id="nameForm" autocomplete="off">
+            <input id="nameInput" maxlength="14" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done" data-i18n-ph="namePlaceholder">
+            <p id="nameErr" class="err"></p>
+            <div class="sheet-actions">
+                <button type="button" id="nameCancel" class="text-btn" data-i18n="cancel">Annuleren</button>
+                <button type="submit" class="arcade-btn small" data-i18n="save">Opslaan</button>
+            </div>
+        </form>
+    </div>
+
+    <div id="joinSheet" class="sheet hidden" role="dialog" aria-modal="true">
+        <h3 data-i18n="joinTitle">Doe mee met een room</h3>
+        <p class="muted" data-i18n="joinSub"></p>
+        <form id="joinForm" autocomplete="off">
+            <input id="codeInput" maxlength="4" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="CODE">
+            <p id="joinErr" class="err"></p>
+            <div class="sheet-actions">
+                <button type="button" id="joinCancel" class="text-btn" data-i18n="cancel">Annuleren</button>
+                <button type="submit" class="arcade-btn small" data-i18n="join">Doe mee</button>
+            </div>
+        </form>
+    </div>
+
+    <div id="settingsSheet" class="sheet hidden" role="dialog" aria-modal="true">
+        <div class="sheet-head">
+            <h3 data-i18n="settings">Instellingen</h3>
+            <button id="settingsClose" class="icon-btn small" data-i18n-aria="closeAria">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <div class="set-row">
+            <span class="set-label" data-i18n="name">Naam</span>
+            <span class="set-value"><span id="setName"></span><button id="setNameBtn" class="ghost-btn small" data-i18n="edit">Wijzig</button></span>
+        </div>
+        <div class="set-row">
+            <span class="set-label" data-i18n="sound">Geluid</span>
+            <span class="seg" id="soundSeg"><button data-v="on" data-i18n="on">Aan</button><button data-v="off" data-i18n="off">Uit</button></span>
+        </div>
+        <div class="set-row">
+            <span class="set-label" data-i18n="language">Taal</span>
+            <span class="seg" id="langSeg"><button data-v="nl">NL</button><button data-v="en">EN</button></span>
+        </div>
+        <div class="about">
+            <img src="artnomad.webp" alt="" aria-hidden="true">
+            <span class="an">NEON PULSE</span>
+            <span class="meta"><span data-i18n="version">Versie</span> <span id="appVersion"></span></span>
+            <span class="meta" data-i18n="madeBy">Een spel van Artnomad</span>
+            <span class="url">neonpulse.artnomad.nl</span>
+            <a class="ghost-btn small" href="https://artnomad.nl" target="_blank" rel="noreferrer">artnomad.nl</a>
+        </div>
+    </div>
+
+    <div id="toast" class="toast hidden" role="status"></div>
+
+    <script src="vendor/qrcode.js"></script>
+    <script type="module" src="js/main.js"></script>
 </body>
 </html>

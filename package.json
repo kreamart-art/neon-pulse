@@ -1,0 +1,19 @@
+{
+  "name": "neon-pulse",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Neon Pulse, an Artnomad arcade game: solo with weekly highscores, live 2v2 rooms",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "qrcode-generator": "^1.5.2"
+  }
+}
